@@ -8,6 +8,37 @@ interface BillScannerProps {
 }
 
 const MAX_IMAGES = 5;
+const MAX_WIDTH = 1280;
+const JPEG_QUALITY = 0.7;
+
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement("canvas");
+      let { width, height } = img;
+
+      if (width > MAX_WIDTH) {
+        height = Math.round((height * MAX_WIDTH) / width);
+        width = MAX_WIDTH;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, width, height);
+      const base64 = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      resolve(base64);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Failed to load image"));
+    };
+    img.src = url;
+  });
+}
 
 export default function BillScanner({ onResult }: BillScannerProps) {
   const [images, setImages] = useState<string[]>([]);
@@ -16,26 +47,25 @@ export default function BillScanner({ onResult }: BillScannerProps) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files) return;
 
     const remaining = MAX_IMAGES - images.length;
     const toProcess = Array.from(files).slice(0, remaining);
 
-    toProcess.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = reader.result as string;
+    for (const file of toProcess) {
+      try {
+        const compressed = await compressImage(file);
         setImages((prev) => {
           if (prev.length >= MAX_IMAGES) return prev;
-          return [...prev, base64];
+          return [...prev, compressed];
         });
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch {
+        setError("Failed to process image");
+      }
+    }
 
-    // Reset input so the same file can be selected again
     e.target.value = "";
   }
 

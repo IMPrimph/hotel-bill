@@ -3,6 +3,8 @@ import { extractBillData } from "@/lib/extractor";
 import { validateBill } from "@/lib/validator";
 import type { ValidateResponse, ValidateErrorResponse } from "@/lib/types";
 
+export const maxDuration = 60;
+
 export async function POST(request: NextRequest) {
   // Verify PIN
   const pin = request.headers.get("x-app-pin");

@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import PinEntry from "@/components/PinEntry";
 import BillScanner from "@/components/BillScanner";
-import ResultsView from "@/components/ResultsView";
 import type { ValidateResponse } from "@/lib/types";
+
+const ResultsView = dynamic(() => import("@/components/ResultsView"), {
+  loading: () => <p style={{ textAlign: "center", padding: "2rem" }}>Loading results...</p>,
+});
 
 type AppState = "pin" | "scan" | "results";
 

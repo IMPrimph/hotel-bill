@@ -155,7 +155,7 @@ async function extractWithOpenAI(base64Images: string[]): Promise<BillData> {
 
 async function extractWithGemini(base64Images: string[]): Promise<BillData> {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const imageParts = base64Images.map((img) => {
     const base64Data = img.replace(/^data:image\/\w+;base64,/, "");
