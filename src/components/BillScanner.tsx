@@ -13,7 +13,8 @@ export default function BillScanner({ onResult }: BillScannerProps) {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -97,13 +98,27 @@ export default function BillScanner({ onResult }: BillScannerProps) {
       {images.length < MAX_IMAGES && (
         <div className="upload-actions">
           <button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => cameraInputRef.current?.click()}
             className="btn btn-secondary"
           >
-            {images.length === 0 ? "Add Photo" : "Add Another"}
+            Camera
+          </button>
+          <button
+            onClick={() => galleryInputRef.current?.click()}
+            className="btn btn-secondary"
+          >
+            Gallery
           </button>
           <input
-            ref={fileInputRef}
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <input
+            ref={galleryInputRef}
             type="file"
             accept="image/*"
             multiple
