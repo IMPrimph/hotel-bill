@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import type { BillData } from "./types";
 
 const EXTRACTION_PROMPT = `You are a restaurant bill data extractor for Indian restaurant bills. You will receive one or more photos of the same bill (different sections or angles).
@@ -153,10 +153,9 @@ async function extractWithOpenAI(base64Images: string[]): Promise<BillData> {
   return parseResponse(content);
 }
 
-async function extractWithGemini(base64Images: string[]): Promise<BillData> {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const geminiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
+async function extractWithGemini(base64Images: string[]): Promise<BillData> {
   const imageParts = base64Images.map((img) => {
     const base64Data = img.replace(/^data:image\/\w+;base64,/, "");
     const mimeType = img.match(/^data:(image\/\w+);/)?.[1] ?? "image/jpeg";
@@ -168,12 +167,36 @@ async function extractWithGemini(base64Images: string[]): Promise<BillData> {
     };
   });
 
-  const result = await model.generateContent([
-    EXTRACTION_PROMPT,
-    ...imageParts,
-  ]);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45_000);
 
-  const content = result.response.text();
+  let response;
+  try {
+    response = await geminiClient.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: EXTRACTION_PROMPT },
+            ...imageParts,
+          ],
+        },
+      ],
+      config: {
+        maxOutputTokens: 4000,
+        temperature: 0,
+        responseMimeType: "application/json",
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
+      },
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const content = response.text;
   if (!content) throw new Error("No response from Gemini");
   return parseResponse(content);
 }

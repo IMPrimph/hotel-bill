@@ -189,6 +189,12 @@ h3 {
   font-size: 0.875rem;
 }
 
+.processing {
+  text-align: center;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
 /* Results */
 .results-container {
   display: flex;

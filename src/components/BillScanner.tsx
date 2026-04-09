@@ -8,8 +8,8 @@ interface BillScannerProps {
 }
 
 const MAX_IMAGES = 5;
-const MAX_WIDTH = 1280;
-const JPEG_QUALITY = 0.7;
+const MAX_DIMENSION = 1024;
+const JPEG_QUALITY = 0.55;
 
 function compressImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -20,9 +20,11 @@ function compressImage(file: File): Promise<string> {
       const canvas = document.createElement("canvas");
       let { width, height } = img;
 
-      if (width > MAX_WIDTH) {
-        height = Math.round((height * MAX_WIDTH) / width);
-        width = MAX_WIDTH;
+      // Cap both width and height
+      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+        const scale = MAX_DIMENSION / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
       }
 
       canvas.width = width;
@@ -43,6 +45,7 @@ function compressImage(file: File): Promise<string> {
 export default function BillScanner({ onResult }: BillScannerProps) {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -54,16 +57,17 @@ export default function BillScanner({ onResult }: BillScannerProps) {
     const remaining = MAX_IMAGES - images.length;
     const toProcess = Array.from(files).slice(0, remaining);
 
-    for (const file of toProcess) {
-      try {
-        const compressed = await compressImage(file);
-        setImages((prev) => {
-          if (prev.length >= MAX_IMAGES) return prev;
-          return [...prev, compressed];
-        });
-      } catch {
-        setError("Failed to process image");
-      }
+    setProcessing(true);
+    try {
+      const compressed = await Promise.all(toProcess.map(compressImage));
+      setImages((prev) => {
+        const allowed = MAX_IMAGES - prev.length;
+        return [...prev, ...compressed.slice(0, allowed)];
+      });
+    } catch {
+      setError("Failed to process image");
+    } finally {
+      setProcessing(false);
     }
 
     e.target.value = "";
@@ -88,7 +92,9 @@ export default function BillScanner({ onResult }: BillScannerProps) {
           "Content-Type": "application/json",
           "x-app-pin": pin,
         },
-        body: JSON.stringify({ images }),
+        body: JSON.stringify({
+          images: images.map((img) => img.replace(/^data:image\/\w+;base64,/, "")),
+        }),
       });
 
       if (!res.ok) {
@@ -125,7 +131,9 @@ export default function BillScanner({ onResult }: BillScannerProps) {
         ))}
       </div>
 
-      {images.length < MAX_IMAGES && (
+      {processing && <p className="processing">Processing images...</p>}
+
+      {images.length < MAX_IMAGES && !processing && (
         <div className="upload-actions">
           <button
             onClick={() => cameraInputRef.current?.click()}
