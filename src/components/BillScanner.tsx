@@ -106,7 +106,6 @@ export default function BillScanner({ onResult }: BillScannerProps) {
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            capture="environment"
             multiple
             onChange={handleFileChange}
             className="hidden"
